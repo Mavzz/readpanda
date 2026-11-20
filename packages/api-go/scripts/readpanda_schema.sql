@@ -312,6 +312,7 @@ CREATE TABLE public.reading_progress (
     last_read_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     furthest_page integer DEFAULT 0 NOT NULL,
+    started_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT reading_progress_furthest_page_check CHECK ((furthest_page >= 0)),
     CONSTRAINT reading_progress_pages_check CHECK (((current_page >= 0) AND (total_pages >= 0)))
 );
@@ -386,6 +387,16 @@ CREATE TABLE public.user_blocks (
     blocked_id uuid NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT user_blocks_check CHECK ((blocker_id <> blocked_id))
+);
+
+
+--
+-- Name: reader_activity; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reader_activity (
+    user_id uuid NOT NULL,
+    day date NOT NULL
 );
 
 
@@ -655,6 +666,14 @@ ALTER TABLE ONLY public.user_bucket_books
 
 
 --
+-- Name: reader_activity reader_activity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reader_activity
+    ADD CONSTRAINT reader_activity_pkey PRIMARY KEY (user_id, day);
+
+
+--
 -- Name: user_suspensions user_suspensions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -847,6 +866,34 @@ CREATE INDEX user_suspensions_suspended_at_idx ON public.user_suspensions USING 
 --
 
 CREATE INDEX user_suspensions_reinstated_at_idx ON public.user_suspensions USING btree (reinstated_at);
+
+
+--
+-- Name: reader_activity_day_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX reader_activity_day_idx ON public.reader_activity USING btree (day);
+
+
+--
+-- Name: reading_progress_book_started_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX reading_progress_book_started_idx ON public.reading_progress USING btree (book_id, started_at);
+
+
+--
+-- Name: book_comments_book_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX book_comments_book_created_idx ON public.book_comments USING btree (book_id, created_at);
+
+
+--
+-- Name: users_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX users_created_at_idx ON public.users USING btree (created_at);
 
 
 --
@@ -1175,6 +1222,14 @@ ALTER TABLE ONLY public.user_buckets
 
 ALTER TABLE ONLY public.user_preferences
     ADD CONSTRAINT user_preference_fkey FOREIGN KEY (user_id) REFERENCES public.users(uuid) ON DELETE CASCADE;
+
+
+--
+-- Name: reader_activity reader_activity_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reader_activity
+    ADD CONSTRAINT reader_activity_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(uuid) ON DELETE CASCADE;
 
 
 --

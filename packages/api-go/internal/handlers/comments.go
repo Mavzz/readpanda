@@ -456,6 +456,8 @@ func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		h.notifyComment(roomID, bookID, userID, stored, parentAuthor)
 	}
 
+	recordActivity(userID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(stored)

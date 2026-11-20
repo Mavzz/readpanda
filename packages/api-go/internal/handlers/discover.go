@@ -238,8 +238,9 @@ func discoverCurated(userID, genre string, liked []string) ([]models.CuratedBuck
 
 // discoverPopular is the Popular row. Under a genre it is simply that genre's
 // books by readers this week. On For you, a friend having read a book and the
-// book sitting in a liked genre both lift it. Views and recency break ties so
-// a catalogue nobody has read yet still has an order.
+// book sitting in a liked genre both lift it. All-time readers, then recency,
+// break ties, so a quiet week still has an order (portal-analytics R8.4;
+// books.views was never counted).
 func discoverPopular(userID, genre string, liked []string) ([]models.PopularBook, error) {
 	rows, err := database.DB.Query(
 		`WITH `+friendsCTE+`,
@@ -262,13 +263,14 @@ func discoverPopular(userID, genre string, liked []string) ([]models.PopularBook
 		  FROM books b
 		  LEFT JOIN weekly w ON w.book_id = b.book_id
 		  LEFT JOIN friend_reads fr ON fr.book_id = b.book_id
+		  LEFT JOIN `+bookReaders+` rd ON rd.book_id = b.book_id
 		 WHERE $2 = '' OR b.subgenre = $2
 		 ORDER BY CASE WHEN $2 = ''
 		               THEN COALESCE(w.n, 0)
 		                    + $6 * COALESCE(fr.n, 0)
 		                    + CASE WHEN b.subgenre = ANY($3) THEN $7 ELSE 0 END
 		               ELSE COALESCE(w.n, 0) END DESC,
-		          b.views DESC, b.created_at DESC
+		          COALESCE(rd.n, 0) DESC, b.created_at DESC
 		 LIMIT $4`,
 		userID, genre, pq.Array(liked), popularLimit, popularWindow, friendWeight, likedGenreBump,
 	)

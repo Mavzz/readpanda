@@ -26,6 +26,7 @@ func NewRouter(cfg *config.Config) http.Handler {
 	discoverHandler := handlers.NewDiscoverHandler(cfg)
 	reportHandler := handlers.NewReportHandler(cfg)
 	adminHandler := handlers.NewAdminHandler(cfg)
+	analyticsHandler := handlers.NewAnalyticsHandler(cfg)
 
 	// Create router
 	router := mux.NewRouter()
@@ -136,6 +137,11 @@ func NewRouter(cfg *config.Config) http.Handler {
 	// one position, not three.
 	router.HandleFunc(apiPrefix+"/progress", progressHandler.GetMyProgress).Methods("GET", "OPTIONS")
 	router.HandleFunc(apiPrefix+"/progress/{bookId}", progressHandler.PutMyProgress).Methods("PUT", "OPTIONS")
+
+	// Analytics (portal-analytics): a writer's own books; admins also see the platform.
+	router.HandleFunc(apiPrefix+"/analytics/me/books", analyticsHandler.MyBooksAnalytics).Methods("GET")
+	router.HandleFunc(apiPrefix+"/analytics/books/{bookId}", analyticsHandler.BookAnalytics).Methods("GET")
+	router.HandleFunc(apiPrefix+"/admin/analytics/platform", analyticsHandler.PlatformAnalytics).Methods("GET")
 	router.HandleFunc(apiPrefix+"/room/{id}/progress", progressHandler.GetRoomProgress).Methods("GET", "OPTIONS")
 
 	// Comment routes

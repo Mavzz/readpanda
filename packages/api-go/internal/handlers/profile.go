@@ -27,14 +27,17 @@ type profile struct {
 	DisplayName *string `json:"display_name"`
 	Email       string  `json:"email"`
 	LoginType   string  `json:"login_type"`
+	// "admin" or "user", so the portal shows each account only the pages it
+	// can open (portal-analytics R3.1). The API still checks it everywhere.
+	Role string `json:"role"`
 }
 
 func loadProfile(userID string) (profile, error) {
 	var p profile
 	err := database.DB.QueryRow(
-		"SELECT uuid, username, display_name, email, COALESCE(login_type::text, '') FROM users WHERE uuid = $1",
+		"SELECT uuid, username, display_name, email, COALESCE(login_type::text, ''), role FROM users WHERE uuid = $1",
 		userID,
-	).Scan(&p.UserID, &p.Username, &p.DisplayName, &p.Email, &p.LoginType)
+	).Scan(&p.UserID, &p.Username, &p.DisplayName, &p.Email, &p.LoginType, &p.Role)
 	return p, err
 }
 

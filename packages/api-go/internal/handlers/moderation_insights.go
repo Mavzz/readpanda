@@ -478,28 +478,17 @@ var reportActions = []string{"remove_comment", "close_room", "delete_room", "sus
 // The Stats tab (R7). Weeks start on Monday (R7.7) and every week in the
 // range is listed, empty or not (R7.6); the last is this unfinished one.
 //
-// Timestamps are written with now(), in the database session's zone, so
-// weeks are cut in that zone too: UTC in production.
+// Weeks come from weeks.go, shared with the analytics.
 func (h *AdminHandler) ModerationStats(w http.ResponseWriter, r *http.Request) {
 	if _, ok := utils.RequireAdmin(w, r, h.Config.JWTSecret); !ok {
 		return
 	}
-	weeks := 12
-	switch r.URL.Query().Get("weeks") {
-	case "", "12":
-	case "4":
-		weeks = 4
-	case "52":
-		weeks = 52
-	default:
-		adminError(w, http.StatusBadRequest, "Choose 4, 12 or 52 weeks")
+	weeks, ok := parseWeeks(w, r)
+	if !ok {
 		return
 	}
-
-	var start time.Time
-	if err := database.DB.QueryRow(
-		`SELECT date_trunc('week', localtimestamp) - ($1 - 1) * interval '1 week'`, weeks,
-	).Scan(&start); err != nil {
+	start, err := rangeStart(weeks)
+	if err != nil {
 		adminDBError(w, err)
 		return
 	}
@@ -510,7 +499,7 @@ func (h *AdminHandler) ModerationStats(w http.ResponseWriter, r *http.Request) {
 		        (SELECT count(*) FROM content_reports WHERE resolved_at >= ws AND resolved_at < ws + interval '1 week'),
 		        (SELECT count(*) FROM user_suspensions WHERE suspended_at >= ws AND suspended_at < ws + interval '1 week'),
 		        (SELECT count(*) FROM user_suspensions WHERE reinstated_at >= ws AND reinstated_at < ws + interval '1 week')
-		   FROM generate_series($1::timestamp, $1::timestamp + ($2 - 1) * interval '1 week', interval '1 week') AS ws
+		   FROM `+weekSeries+`
 		  ORDER BY ws`,
 		start, weeks,
 	)

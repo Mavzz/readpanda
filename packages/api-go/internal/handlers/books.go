@@ -360,7 +360,10 @@ func (h *BookHandler) GetBooksForUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := database.DB.Query("SELECT book_id, title, description, subgenre, genre, author_name, page_count, cover_image_url, manuscript_url, status, views, created_at FROM books WHERE user_id = $1", claims.UserID)
+	rows, err := database.DB.Query(
+		`SELECT b.book_id, b.title, COALESCE(b.description, ''), COALESCE(b.subgenre, ''), COALESCE(b.genre, ''), b.author_name, b.page_count, b.cover_image_url, b.manuscript_url, b.status, b.views, b.created_at, COALESCE(rd.n, 0)
+		   FROM books b LEFT JOIN `+bookReaders+` rd ON rd.book_id = b.book_id
+		  WHERE b.user_id = $1`, claims.UserID)
 	if err != nil {
 		http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 		return
@@ -370,7 +373,9 @@ func (h *BookHandler) GetBooksForUser(w http.ResponseWriter, r *http.Request) {
 	books := []models.Book{}
 	for rows.Next() {
 		var book models.Book
-		err := rows.Scan(&book.ID, &book.Title, &book.Description, &book.Subgenre, &book.Genre, &book.AuthorName, &book.PageCount, &book.CoverImageURL, &book.ManuscriptURL, &book.Status, &book.Views, &book.CreatedAt)
+		var readers int
+		err := rows.Scan(&book.ID, &book.Title, &book.Description, &book.Subgenre, &book.Genre, &book.AuthorName, &book.PageCount, &book.CoverImageURL, &book.ManuscriptURL, &book.Status, &book.Views, &book.CreatedAt, &readers)
+		book.Readers = &readers
 		if err != nil {
 			http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 			return
@@ -406,7 +411,9 @@ func (h *BookHandler) GetAllBooks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := database.DB.Query("SELECT book_id, title, description, subgenre, genre, author_name, page_count, cover_image_url, manuscript_url, status, views, created_at FROM books")
+	rows, err := database.DB.Query(
+		`SELECT b.book_id, b.title, COALESCE(b.description, ''), COALESCE(b.subgenre, ''), COALESCE(b.genre, ''), b.author_name, b.page_count, b.cover_image_url, b.manuscript_url, b.status, b.views, b.created_at, COALESCE(rd.n, 0)
+		   FROM books b LEFT JOIN ` + bookReaders + ` rd ON rd.book_id = b.book_id`)
 	if err != nil {
 		http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 		return
@@ -416,7 +423,9 @@ func (h *BookHandler) GetAllBooks(w http.ResponseWriter, r *http.Request) {
 	books := []models.Book{}
 	for rows.Next() {
 		var book models.Book
-		err := rows.Scan(&book.ID, &book.Title, &book.Description, &book.Subgenre, &book.Genre, &book.AuthorName, &book.PageCount, &book.CoverImageURL, &book.ManuscriptURL, &book.Status, &book.Views, &book.CreatedAt)
+		var readers int
+		err := rows.Scan(&book.ID, &book.Title, &book.Description, &book.Subgenre, &book.Genre, &book.AuthorName, &book.PageCount, &book.CoverImageURL, &book.ManuscriptURL, &book.Status, &book.Views, &book.CreatedAt, &readers)
+		book.Readers = &readers
 		if err != nil {
 			http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusInternalServerError)
 			return

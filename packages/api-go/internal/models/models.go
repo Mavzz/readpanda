@@ -28,19 +28,22 @@ type UserPreferences struct {
 
 // Book represents a book in the system
 type Book struct {
-	ID            string    `json:"id"`
-	Title         string    `json:"title"`
-	Description   string    `json:"description"`
-	Subgenre      string    `json:"subgenre"`
-	Genre         string    `json:"genre"`
-	AuthorName    *string   `json:"author_name,omitempty"`
-	PageCount     *int      `json:"page_count,omitempty"`
-	CoverImageURL *string   `json:"cover_image_url,omitempty"`
-	ManuscriptURL *string   `json:"manuscript_url,omitempty"`
-	Status        int       `json:"status"`
-	Views         int       `json:"views"`
-	UserID        *string   `json:"user_id,omitempty"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID            string  `json:"id"`
+	Title         string  `json:"title"`
+	Description   string  `json:"description"`
+	Subgenre      string  `json:"subgenre"`
+	Genre         string  `json:"genre"`
+	AuthorName    *string `json:"author_name,omitempty"`
+	PageCount     *int    `json:"page_count,omitempty"`
+	CoverImageURL *string `json:"cover_image_url,omitempty"`
+	ManuscriptURL *string `json:"manuscript_url,omitempty"`
+	Status        int     `json:"status"`
+	Views         int     `json:"views"`
+	// Readers is set by the book lists (portal-analytics R8.1); search leaves
+	// it out.
+	Readers   *int      `json:"readers,omitempty"`
+	UserID    *string   `json:"user_id,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // RefreshToken represents a stored refresh token

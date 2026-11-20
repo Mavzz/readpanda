@@ -157,6 +157,8 @@ func (h *HighlightHandler) CreateHighlight(w http.ResponseWriter, r *http.Reques
 		stored.AnchorBounds = json.RawMessage(storedBounds)
 	}
 
+	recordActivity(userID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(stored)

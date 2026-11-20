@@ -601,6 +601,8 @@ func joinRoomAs(w http.ResponseWriter, room models.Room, userID string) {
 		log.Printf("JoinRoom: joined %s but failed to load its detail: %v", room.ID, err)
 	}
 
+	recordActivity(userID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(payload)
