@@ -105,14 +105,14 @@ type JWTClaims struct {
 	jwt.RegisteredClaims
 }
 
-// GenerateTokens generates access and refresh tokens. role is embedded in the
-// access token only (refresh tokens don't need it — access is re-derived from
-// the DB on every /token/refresh call so a role change takes effect promptly).
 // RefreshTokenTTL is how long a reader stays signed in without opening the
 // app. Every refresh issues a new token with the full TTL, so anyone who opens
 // it within this window stays signed in.
 const RefreshTokenTTL = 30 * 24 * time.Hour
 
+// GenerateTokens generates access and refresh tokens. role is embedded in the
+// access token only (refresh tokens don't need it — access is re-derived from
+// the DB on every /token/refresh call so a role change takes effect promptly).
 func GenerateTokens(userID, role, jwtSecret, jwtRefreshSecret string) (accessToken, refreshToken string, err error) {
 	// Generate access token (1 hour)
 	accessClaims := JWTClaims{
