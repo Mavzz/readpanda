@@ -755,7 +755,7 @@ func (h *UserHandler) RefreshAccessToken(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Generate a new access token AND rotate the refresh token — reusing the
-	// same refresh token for its full 7-day life means a leaked token stays
+	// same refresh token for its full life means a leaked token stays
 	// valid with no way to detect or limit reuse.
 	accessToken, newRefreshToken, err := utils.GenerateTokens(claims.UserID, role, h.Config.JWTSecret, h.Config.JWTRefreshSecret)
 	if err != nil {
@@ -893,9 +893,8 @@ func initializeUserPreferences(tx dbExecutor, userID string) (map[string]interfa
 	return preferencesData, nil
 }
 
-// How long a stored refresh token lasts: the same 7 days as the refresh JWT
-// itself (utils.GenerateTokens).
-const refreshTokenTTL = 7 * 24 * time.Hour
+// How long a stored refresh token lasts: the same as the refresh JWT itself.
+const refreshTokenTTL = utils.RefreshTokenTTL
 
 // storeRefreshToken keeps a refresh token for one sign-in. Each sign-in
 // gets its own row, so signing in on the iPad doesn't sign the phone out:

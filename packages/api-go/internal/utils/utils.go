@@ -105,6 +105,11 @@ type JWTClaims struct {
 	jwt.RegisteredClaims
 }
 
+// RefreshTokenTTL is how long a reader stays signed in without opening the
+// app. Every refresh issues a new token with the full TTL, so anyone who opens
+// it within this window stays signed in.
+const RefreshTokenTTL = 30 * 24 * time.Hour
+
 // GenerateTokens generates access and refresh tokens. role is embedded in the
 // access token only (refresh tokens don't need it — access is re-derived from
 // the DB on every /token/refresh call so a role change takes effect promptly).
@@ -125,7 +130,7 @@ func GenerateTokens(userID, role, jwtSecret, jwtRefreshSecret string) (accessTok
 		return "", "", err
 	}
 
-	// Generate refresh token (7 days)
+	// Generate refresh token (RefreshTokenTTL)
 	refreshClaims := JWTClaims{
 		UserID: userID,
 		Type:   "refresh",
@@ -135,7 +140,7 @@ func GenerateTokens(userID, role, jwtSecret, jwtRefreshSecret string) (accessTok
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        uuid.New().String(),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(7 * 24 * time.Hour)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(RefreshTokenTTL)),
 		},
 	}
 	refreshTokenObj := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshClaims)
