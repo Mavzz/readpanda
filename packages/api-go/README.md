@@ -112,6 +112,7 @@ reaches this server at `localhost:3000`. See the mobile repo's `docs/RUN.md`.
 
 ```
 cmd/server/main.go     Entry point: config, connections, start the server
+internal/anchor        Which comments share a passage, and so a thread
 internal/config        Environment variables (.env.local locally)
 internal/database      PostgreSQL connection
 internal/handlers      One file per area: users, books, rooms, comments, ...
@@ -166,6 +167,22 @@ failing test rather than a broken fresh database.
    its `COMMENT`, and `SET transaction_timeout`, and re-add the row-level
    security block from the end of the current file. The Supabase SQL Editor
    and older Postgres versions reject the first four.
+
+### Changing which comments share a thread
+
+`internal/anchor` turns a comment's page and selected text into the key that
+groups a thread. Stored comments keep the key they were saved with, so after
+deploying a change to that rule, bring them up to date:
+
+```bash
+go run ./cmd/rekey-comments          # lists what would change, and which threads would join
+go run ./cmd/rekey-comments -apply   # saves it
+```
+
+Back up `book_comments` first and try it on a copy: joined threads can't be told
+apart again. Run it after the deploy, not before, or the old API keeps saving
+old keys. Until it has run, a new comment on an already discussed passage can show
+as a second thread; running it joins them.
 
 ### Importing public-domain books
 

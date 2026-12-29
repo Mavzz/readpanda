@@ -1,13 +1,10 @@
 package handlers
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"log"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +13,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/lib/pq"
 
+	"github.com/Mavzz/readpanda/api-go/internal/anchor"
 	"github.com/Mavzz/readpanda/api-go/internal/config"
 	"github.com/Mavzz/readpanda/api-go/internal/database"
 	"github.com/Mavzz/readpanda/api-go/internal/models"
@@ -35,22 +33,6 @@ type CommentHandler struct {
 
 func NewCommentHandler(cfg *config.Config) *CommentHandler {
 	return &CommentHandler{Config: cfg}
-}
-
-// anchorKey groups everything written about the same passage into one thread
-// and one gutter dot. Selections of the same sentence rarely agree on their
-// exact edges, so the text is lowercased and its whitespace collapsed before
-// hashing; a page-level comment keys on the page alone.
-//
-// Always computed here. A client-supplied key would let one device drop its
-// comment into somebody else's thread.
-func anchorKey(page int, anchorText string) string {
-	normalized := strings.ToLower(strings.Join(strings.Fields(anchorText), " "))
-	if normalized == "" {
-		return "page:" + strconv.Itoa(page)
-	}
-	sum := sha256.Sum256([]byte(strconv.Itoa(page) + ":" + normalized))
-	return hex.EncodeToString(sum[:])[:32]
 }
 
 // furthestPageFor is the spoiler line: the furthest page this reader has ever
@@ -387,7 +369,7 @@ func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	commentID := "cm_" + uuid.New().String()
-	key := anchorKey(page, anchorText)
+	key := anchor.Key(page, anchorText)
 	now := time.Now().UTC()
 
 	var boundsArg interface{}

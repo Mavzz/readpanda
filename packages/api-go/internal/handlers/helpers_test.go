@@ -23,31 +23,6 @@ func TestProgressPct(t *testing.T) {
 	}
 }
 
-func TestAnchorKey(t *testing.T) {
-	a := anchorKey(12, "It was the best of times")
-	if len(a) != 32 {
-		t.Fatalf("key %q has length %d, want 32", a, len(a))
-	}
-
-	// Two selections of the same sentence rarely agree on case or spacing.
-	if b := anchorKey(12, "  it was   the BEST\nof times "); b != a {
-		t.Errorf("normalised selections should share a key: %q vs %q", a, b)
-	}
-	if b := anchorKey(13, "It was the best of times"); b == a {
-		t.Error("the same text on a different page is a different thread")
-	}
-	if b := anchorKey(12, "It was the worst of times"); b == a {
-		t.Error("different text must not collide")
-	}
-
-	if got := anchorKey(7, ""); got != "page:7" {
-		t.Errorf("page-level key = %q, want page:7", got)
-	}
-	if got := anchorKey(7, "   "); got != "page:7" {
-		t.Errorf("whitespace-only anchor = %q, want page:7", got)
-	}
-}
-
 func TestEffectiveReadAt(t *testing.T) {
 	now := time.Date(2026, 10, 27, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
