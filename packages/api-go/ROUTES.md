@@ -218,8 +218,8 @@ with `current_bucket_type` rather than a single-table foreign key — see
 Comments key on the **room and the book together**: the same book read in two
 rooms is two conversations, and a comment never follows a reader into a room
 its author didn't join. Everything sharing an `anchor_key` — derived
-server-side from the page plus the normalized selected text — is one thread and
-one gutter dot, so two people highlighting the same sentence land in the same
+server-side from the page plus the selected text, ignoring case, spaces,
+hyphens and doubled f's (`internal/anchor`) — is one thread and one gutter dot, so two people highlighting the same sentence land in the same
 conversation. Replies are one level deep; a reply to a reply is a `400`.
 
 Visibility is decided here, not in the client. A comment is unlocked when its
