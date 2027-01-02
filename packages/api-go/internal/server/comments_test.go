@@ -53,6 +53,20 @@ func (a *api) comments(as user, r room, book string) commentsResponse {
 	return resp
 }
 
+// iPhone and Android read the same words slightly differently (see
+// internal/anchor). A reader on each still ends up in one conversation.
+func TestCommentsFromBothPhonesShareAThread(t *testing.T) {
+	a, alice, bob, r, book := commentsSetup(t)
+
+	a.comment(alice, r, book, map[string]any{"page": 5, "anchor_text": "would see him.\n”\nby the fire-\nlight", "body": "from an iPhone"})
+	a.comment(bob, r, book, map[string]any{"page": 5, "anchor_text": "would see him.”\nby the fire-\nlight", "body": "from Android"})
+
+	got := a.comments(alice, r, book)
+	if len(got.Threads) != 1 || len(got.Threads[0].Comments) != 2 {
+		t.Fatalf("got %+v, want one thread holding both comments", got.Threads)
+	}
+}
+
 // The core promise of comments: nothing written about a page you haven't
 // reached reaches you, beyond a count.
 func TestCommentsAheadOfTheReaderAreLocked(t *testing.T) {
