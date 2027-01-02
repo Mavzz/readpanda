@@ -34,6 +34,8 @@ func TestKeyMatchesAcrossReaders(t *testing.T) {
 		{"cleaned hyphen at a line end", "the flickering fire-\nlight. In a", "the flickering fire-\nlight. In a"},
 		{"break before a closing quote", "you\nwould see him.\n”\n“Is it?", "you\r\nwould see him.”\r\n“Is it?"},
 		{"break inside a word", "The first thing I’\nve got to do,\n” said", "The first thing I’ve got to do,” said"},
+		{"dropped f", "Traité des Chiffres,\nFalconer's", "Traité des Chif res,\nFalconer's"},
+		{"dropped f at a word end", "thaff face", "thaf face"},
 		{"break before a dash", "called “receipts”\n—as she", "called “receipts”—as she"},
 	}
 	for _, c := range cases {

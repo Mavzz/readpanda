@@ -13,9 +13,10 @@ import (
 // gutter dot. The text is compared without case, spaces or hyphens, because
 // iPhone and Android read a PDF's differently: iPhone puts a line break inside
 // him.” where the font sets the two characters close together, and Android
-// hides a hyphen at the end of a line. A page-level comment keys on the page
-// alone. The measurements are in the mobile repo's
-// specs/android-reader/spike.md.
+// hides a hyphen at the end of a line, and in some italics drops an f beside
+// another (“Chif res” for “Chiffres”), so a run of f's counts as one. A
+// page-level comment keys on the page alone. The measurements are in the
+// mobile repo's specs/android-reader/spike.md.
 //
 // Always computed here. A client-supplied key would let one device drop its
 // comment into somebody else's thread.
@@ -23,10 +24,12 @@ import (
 // Changing the rule changes the key of comments already stored: run
 // cmd/rekey-comments after deploying it.
 func Key(page int, text string) string {
+	var last rune
 	normalized := strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) || isHyphen(r) {
+		if unicode.IsSpace(r) || isHyphen(r) || (r == 'f' && last == 'f') {
 			return -1
 		}
+		last = r
 		return r
 	}, strings.ToLower(text))
 	if normalized == "" {
