@@ -1,6 +1,7 @@
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/ui';
+import TabList from '../components/TabList';
 import QueueTab from './moderation/QueueTab';
 import ReadersTab from './moderation/ReadersTab';
 import RoomsTab from './moderation/RoomsTab';
@@ -20,48 +21,6 @@ const TABS = [
 ];
 
 const PANELS = { queue: QueueTab, readers: ReadersTab, rooms: RoomsTab, suspended: SuspendedTab, stats: StatsTab };
-
-// A tab list the keyboard can drive (R9.1): arrows, Home and End move
-// between tabs and open them; only the current tab is in the Tab order.
-const TabList = ({ current, onSelect, idFor }) => {
-  const refs = useRef({});
-  const onKeyDown = (e) => {
-    const i = TABS.findIndex((t) => t.id === current);
-    const next = {
-      ArrowRight: (i + 1) % TABS.length,
-      ArrowLeft: (i - 1 + TABS.length) % TABS.length,
-      Home: 0,
-      End: TABS.length - 1,
-    }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    onSelect(TABS[next].id);
-    refs.current[TABS[next].id]?.focus();
-  };
-  return (
-    <div role="tablist" aria-label="Moderation" className="flex gap-1 overflow-x-auto bg-well rounded-full p-1 self-start max-w-full" onKeyDown={onKeyDown}>
-      {TABS.map((t) => {
-        const selected = t.id === current;
-        return (
-          <button
-            key={t.id}
-            ref={(el) => { refs.current[t.id] = el; }}
-            type="button"
-            role="tab"
-            id={idFor(`tab-${t.id}`)}
-            aria-selected={selected}
-            aria-controls={idFor('panel')}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onSelect(t.id)}
-            className={`h-9 px-4 shrink-0 rounded-full text-sm ${selected ? 'bg-surface-2 text-ink-title font-extrabold' : 'text-ink-body font-bold hover:bg-surface-1'}`}
-          >
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
 
 const ReportsPage = () => {
   const [params, setParams] = useSearchParams();
@@ -89,7 +48,7 @@ const ReportsPage = () => {
   return (
     <>
       <PageHeader title="Reports" subtitle={tab.subtitle} />
-      <TabList current={current} onSelect={selectTab} idFor={idFor} />
+      <TabList tabs={TABS} current={current} onSelect={selectTab} idFor={idFor} label="Moderation" />
       <div role="tabpanel" id={idFor('panel')} aria-labelledby={idFor(`tab-${current}`)} className="flex flex-col gap-6">
         <Panel key={current} params={params} update={update} />
       </div>

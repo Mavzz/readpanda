@@ -80,9 +80,11 @@ export const useModerationStats = (weeks) =>
     queryFn: () => api.get(`/admin/moderation/stats?weeks=${weeks}`),
   });
 
-// The nav badge. Quiet on failure: a writer without the admin role gets 403.
-export const useOpenReportCount = () =>
+// The nav badge. Only asked for an admin (portal-analytics R3.2); quiet on
+// failure all the same.
+export const useOpenReportCount = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: [...REPORTS_KEY, 'count'],
     queryFn: async () => (await api.get('/admin/reports?status=open&limit=1')).open_count ?? 0,
     retry: false,

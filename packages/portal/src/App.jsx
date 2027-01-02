@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookIcon, HomeIcon, UploadIcon, MenuIcon, SparklesIcon, FolderIcon, DatabaseIcon, UsersIcon, FlagIcon } from './components/icons';
-import { IconButton } from './components/ui';
+import { BookIcon, ChartIcon, HomeIcon, UploadIcon, MenuIcon, SparklesIcon, FolderIcon, DatabaseIcon, UsersIcon, FlagIcon } from './components/icons';
+import { IconButton, Loading } from './components/ui';
 import LoginPage from './pages/loginPage';
 import DashboardPage from './pages/dashboardPage';
 import MyBooksPage from './pages/myBooksPage';
@@ -15,21 +15,35 @@ import DatabasePage from './pages/databasePage';
 import UsersPage from './pages/usersPage';
 import UserDetailPage from './pages/userDetailPage';
 import ReportsPage from './pages/reportsPage';
+import AnalyticsPage from './pages/analyticsPage';
 import { endSession, hasSession } from './utils/session';
 import { setUnauthorizedHandler } from './services/api';
 import { useOpenReportCount } from './services/moderation';
+import { isAdmin, useMe } from './services/analytics';
 
+// adminOnly items are hidden from writers (portal-analytics R3.2): their
+// pages only answer admins. The API checks either way.
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', Icon: HomeIcon },
   { to: '/all-books', label: 'All books', Icon: BookIcon },
-  { to: '/our-picks', label: 'Our picks', Icon: SparklesIcon },
+  { to: '/analytics', label: 'Analytics', Icon: ChartIcon },
+  { to: '/our-picks', label: 'Our picks', Icon: SparklesIcon, adminOnly: true },
   { to: '/my-buckets', label: 'Buckets', Icon: FolderIcon },
   { to: '/upload', label: 'Upload book', Icon: UploadIcon },
   { to: '/bulk-upload', label: 'Bulk upload', Icon: FolderIcon },
-  { to: '/reports', label: 'Reports', Icon: FlagIcon, badge: 'reports' },
-  { to: '/users', label: 'Users', Icon: UsersIcon },
-  { to: '/database', label: 'Database', Icon: DatabaseIcon },
+  { to: '/reports', label: 'Reports', Icon: FlagIcon, badge: 'reports', adminOnly: true },
+  { to: '/users', label: 'Users', Icon: UsersIcon, adminOnly: true },
+  { to: '/database', label: 'Database', Icon: DatabaseIcon, adminOnly: true },
 ];
+
+// Where "/" goes: the Dashboard for admins, Analytics for everyone else
+// (R3.3). Waits for the role rather than flashing the wrong page; if it
+// can't be loaded, it's treated as a writer's (R3.4).
+const Landing = () => {
+  const { data: me, isLoading } = useMe();
+  if (isLoading) return <Loading />;
+  return <Navigate to={isAdmin(me) ? '/dashboard' : '/analytics'} replace />;
+};
 
 const initials = (name = '') => name.trim().slice(0, 2).toUpperCase() || 'AD';
 
@@ -38,7 +52,9 @@ const initials = (name = '') => name.trim().slice(0, 2).toUpperCase() || 'AD';
 const Sidebar = ({ onNavigate, onLogout }) => {
   const username = localStorage.getItem('username') ?? '';
   const avatar = localStorage.getItem('avatar');
-  const { data: openReports } = useOpenReportCount();
+  const { data: me } = useMe();
+  const admin = isAdmin(me);
+  const { data: openReports } = useOpenReportCount(admin);
   const badges = { reports: openReports };
   return (
     <div className="w-60 h-full bg-well flex flex-col px-3.5 py-5 gap-6 box-border">
@@ -47,7 +63,7 @@ const Sidebar = ({ onNavigate, onLogout }) => {
         <span className="text-[17px] font-extrabold text-ink-title">ReadPanda</span>
       </div>
       <nav className="flex-1 flex flex-col gap-1 overflow-y-auto">
-        {NAV.map((item) => (
+        {NAV.filter((item) => admin || !item.adminOnly).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -150,13 +166,14 @@ export default function App() {
   return (
     <PortalLayout onLogout={handleLogout}>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/all-books" element={<MyBooksPage />} />
         <Route path="/our-picks" element={<OurPicksPage />} />
         <Route path="/my-buckets" element={<MyBucketsPage />} />
         <Route path="/upload" element={<UploadBookPage />} />
         <Route path="/bulk-upload" element={<BulkUploadPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/users/:uuid" element={<UserDetailPage />} />

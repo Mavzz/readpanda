@@ -10,7 +10,7 @@ vi.mock('../../services/moderation', async (importOriginal) => ({
 }));
 
 import { useModerationStats } from '../../services/moderation';
-import { formatHours } from './formatHours';
+import { formatHours } from '../../components/charts/formatHours';
 import ReportsPage from '../reportsPage';
 
 // Recharts' ResponsiveContainer measures with ResizeObserver, which jsdom lacks.
